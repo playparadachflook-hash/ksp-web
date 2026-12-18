@@ -53,3 +53,6 @@ e:\ksp-webhos\
 - Follow the **Warm Hospitality & Smart Care** aesthetic direction combined with the 5 installed skills (`impeccable`, `frontend-design`, `ui-ux-pro-max`, `design-taste-frontend`, `hallmark`).
 - All colors, fonts, and spacing scales must use CSS Custom Properties from `css/tokens.css`.
 - Keep class names semantic and easy to read (e.g., `.hero-section`, `.doctor-card`, `.triage-search-box`).
+
+## 4. Auto Deploy to GitHub & Production Server (`192.168.2.202:3088`)
+- Whenever files in `E:\ksp-webhos` are modified, commit and push changes to `origin main` (`https://github.com/playparadachflook-hash/ksp-web.git`), then trigger `POST http://192.168.2.202:3088/api/git-update` (or run `powershell -ExecutionPolicy Bypass -File E:\ksp-webhos\scripts\deploy-to-server.ps1 -Message "<commit-message>"`) so the production server pulls the latest commit and reloads PM2 immediately.

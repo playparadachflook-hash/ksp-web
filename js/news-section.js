@@ -133,6 +133,30 @@ function renderNewsSectionHTML(rootPath) {
           </div>
         </div>
       </div>
+
+      <!-- Modal แสดงรูปภาพขนาดใหญ่ (เด้งขึ้นทันทีเมื่อกดดูรูปภาพ) -->
+      <div class="ksp-modal-backdrop news-lightbox-backdrop" id="news-lightbox-backdrop" role="dialog" aria-modal="true" aria-labelledby="news-lightbox-title">
+        <div class="ksp-modal-dialog news-lightbox-dialog">
+          <div class="ksp-modal-header">
+            <div>
+              <span class="ksp-modal-badge">ดูรูปภาพขนาดใหญ่</span>
+              <h3 class="ksp-modal-title" id="news-lightbox-title"></h3>
+            </div>
+            <button type="button" class="ksp-modal-close" id="news-lightbox-close" aria-label="ปิดรูปภาพ">&times;</button>
+          </div>
+          <div class="ksp-modal-body">
+            <div class="news-lightbox-stage">
+              <button type="button" class="news-lightbox-nav news-lightbox-prev" id="news-lightbox-prev" aria-label="รูปก่อนหน้า">&#8249;</button>
+              <img id="news-lightbox-img" src="" alt="" class="news-lightbox-img" />
+              <button type="button" class="news-lightbox-nav news-lightbox-next" id="news-lightbox-next" aria-label="รูปถัดไป">&#8250;</button>
+            </div>
+          </div>
+          <div class="ksp-modal-footer">
+            <span class="news-lightbox-counter" id="news-lightbox-counter"></span>
+            <button type="button" class="ksp-modal-ok-btn" id="news-lightbox-ok">ปิดรูปภาพ</button>
+          </div>
+        </div>
+      </div>
     </section>
   `;
 }
@@ -156,6 +180,67 @@ document.addEventListener('DOMContentLoaded', function () {
   const closeBtn = document.getElementById('news-modal-close');
   const okBtn = document.getElementById('news-modal-ok');
 
+  // Modal ดูรูปภาพขนาดใหญ่ (Image Lightbox Modal)
+  const lightboxBackdrop = document.getElementById('news-lightbox-backdrop');
+  const lightboxTitle = document.getElementById('news-lightbox-title');
+  const lightboxImg = document.getElementById('news-lightbox-img');
+  const lightboxCounter = document.getElementById('news-lightbox-counter');
+  const lightboxPrev = document.getElementById('news-lightbox-prev');
+  const lightboxNext = document.getElementById('news-lightbox-next');
+  const lightboxClose = document.getElementById('news-lightbox-close');
+  const lightboxOk = document.getElementById('news-lightbox-ok');
+
+  let lightboxState = { images: [], index: 0, title: '' };
+
+  function renderLightboxImage() {
+    if (!lightboxImg || lightboxState.images.length === 0) return;
+    const total = lightboxState.images.length;
+    const idx = ((lightboxState.index % total) + total) % total;
+    lightboxState.index = idx;
+    lightboxImg.src = lightboxState.images[idx];
+    lightboxImg.alt = `${lightboxState.title || 'ภาพข่าว'} (${idx + 1}/${total})`;
+    if (lightboxTitle) lightboxTitle.textContent = lightboxState.title || 'ดูรูปภาพขนาดใหญ่';
+    if (lightboxCounter) lightboxCounter.textContent = `ภาพที่ ${idx + 1} จาก ${total}`;
+    const hideNav = total <= 1;
+    if (lightboxPrev) lightboxPrev.classList.toggle('is-hidden', hideNav);
+    if (lightboxNext) lightboxNext.classList.toggle('is-hidden', hideNav);
+  }
+
+  function openNewsImageModal(images, startIndex, title) {
+    if (!lightboxBackdrop || !Array.isArray(images) || images.length === 0) return;
+    lightboxState = {
+      images: images,
+      index: Math.max(0, startIndex || 0),
+      title: title || ''
+    };
+    renderLightboxImage();
+    lightboxBackdrop.classList.add('is-open');
+  }
+
+  function closeNewsImageModal() {
+    if (lightboxBackdrop) lightboxBackdrop.classList.remove('is-open');
+  }
+
+  if (lightboxPrev) {
+    lightboxPrev.addEventListener('click', function () {
+      lightboxState.index -= 1;
+      renderLightboxImage();
+    });
+  }
+  if (lightboxNext) {
+    lightboxNext.addEventListener('click', function () {
+      lightboxState.index += 1;
+      renderLightboxImage();
+    });
+  }
+  if (lightboxClose) lightboxClose.addEventListener('click', closeNewsImageModal);
+  if (lightboxOk) lightboxOk.addEventListener('click', closeNewsImageModal);
+  if (lightboxBackdrop) {
+    lightboxBackdrop.addEventListener('click', function (e) {
+      if (e.target === lightboxBackdrop) closeNewsImageModal();
+    });
+  }
+
   function openNewsModal(idx) {
     const item = NEWS_LIST[idx];
     if (!item || !modalBackdrop) return;
@@ -163,10 +248,12 @@ document.addEventListener('DOMContentLoaded', function () {
     modalTitle.textContent = item.title;
     const coverSrc = resolveNewsImg(rootPath, item.image);
     const galleryArr = Array.isArray(item.gallery) && item.gallery.length > 0 ? item.gallery : [item.image];
+    const resolvedGallery = galleryArr.map(function (imgUrl) {
+      return resolveNewsImg(rootPath, imgUrl);
+    });
 
-    const galleryImgsMarkup = galleryArr.map(function (imgUrl, gIdx) {
-      const resolvedUrl = resolveNewsImg(rootPath, imgUrl);
-      return `<img src="${resolvedUrl}" data-select-news-img="${resolvedUrl}" alt="ภาพบรรยากาศงานที่ ${gIdx + 1}" class="news-modal-gallery-img" style="cursor:pointer;" title="คลิกเพื่อดูภาพนี้ขนาดใหญ่" />`;
+    const galleryImgsMarkup = resolvedGallery.map(function (resolvedUrl, gIdx) {
+      return `<img src="${resolvedUrl}" data-select-news-img="${resolvedUrl}" data-gallery-idx="${gIdx}" alt="ภาพบรรยากาศงานที่ ${gIdx + 1}" class="news-modal-gallery-img" title="คลิกเพื่อเปิดดูรูปภาพขนาดใหญ่" />`;
     }).join('');
 
     const attachMarkup = (item.fileName && item.fileDataUrl) ? `
@@ -181,23 +268,36 @@ document.addEventListener('DOMContentLoaded', function () {
     ` : '';
 
     modalBody.innerHTML = `
-      <img id="news-modal-main-cover" src="${coverSrc}" alt="${item.title}" class="news-modal-cover" />
+      <img id="news-modal-main-cover" src="${coverSrc}" alt="${item.title}" class="news-modal-cover" title="คลิกเพื่อเปิดดูรูปภาพขนาดใหญ่" />
       <p>${item.excerpt}</p>
       ${attachMarkup}
-      <h4 class="news-modal-gallery-title">อัลบั้มภาพงานทั้งหมด (${galleryArr.length} ภาพ — คลิกที่รูปเพื่อขยายดูด้านบน)</h4>
+      <h4 class="news-modal-gallery-title">อัลบั้มภาพงานทั้งหมด (${resolvedGallery.length} ภาพ — คลิกที่รูปเพื่อเปิดดูขนาดใหญ่)</h4>
       <div class="news-modal-gallery-grid">
         ${galleryImgsMarkup}
       </div>
     `;
 
+    const mainCoverEl = document.getElementById('news-modal-main-cover');
+    if (mainCoverEl) {
+      mainCoverEl.addEventListener('click', function () {
+        const currentSrc = mainCoverEl.getAttribute('src') || coverSrc;
+        const foundIdx = resolvedGallery.indexOf(currentSrc);
+        if (foundIdx >= 0) {
+          openNewsImageModal(resolvedGallery, foundIdx, item.title);
+        } else {
+          openNewsImageModal([currentSrc].concat(resolvedGallery), 0, item.title);
+        }
+      });
+    }
+
     modalBody.querySelectorAll('[data-select-news-img]').forEach(function (thumbEl) {
       thumbEl.addEventListener('click', function () {
-        const mainCover = document.getElementById('news-modal-main-cover');
         const targetSrc = thumbEl.getAttribute('data-select-news-img');
-        if (mainCover && targetSrc) {
-          mainCover.src = targetSrc;
-          mainCover.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const gIdx = Number(thumbEl.getAttribute('data-gallery-idx')) || 0;
+        if (mainCoverEl && targetSrc) {
+          mainCoverEl.src = targetSrc;
         }
+        openNewsImageModal(resolvedGallery, gIdx, item.title);
       });
     });
 
@@ -205,6 +305,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function closeNewsModal() {
+    closeNewsImageModal();
     if (modalBackdrop) modalBackdrop.classList.remove('is-open');
   }
 
@@ -243,6 +344,27 @@ document.addEventListener('DOMContentLoaded', function () {
   } // end mountNews
 
   mountNews();
+
+  document.addEventListener('keydown', function (e) {
+    const lb = document.getElementById('news-lightbox-backdrop');
+    if (lb && lb.classList.contains('is-open')) {
+      if (e.key === 'Escape') {
+        lb.classList.remove('is-open');
+      } else if (e.key === 'ArrowLeft') {
+        const prevBtn = document.getElementById('news-lightbox-prev');
+        if (prevBtn && !prevBtn.classList.contains('is-hidden')) prevBtn.click();
+      } else if (e.key === 'ArrowRight') {
+        const nextBtn = document.getElementById('news-lightbox-next');
+        if (nextBtn && !nextBtn.classList.contains('is-hidden')) nextBtn.click();
+      }
+      return;
+    }
+
+    const nm = document.getElementById('news-modal-backdrop');
+    if (nm && nm.classList.contains('is-open') && e.key === 'Escape') {
+      nm.classList.remove('is-open');
+    }
+  });
 
   window.addEventListener('ksp:cms-synced', function (e) {
     if (e.detail && e.detail.hasChanges) {

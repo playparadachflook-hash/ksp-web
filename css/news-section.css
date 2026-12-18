@@ -100,6 +100,12 @@
   object-fit: cover;
   border-radius: 10px;
   margin-bottom: 16px;
+  cursor: zoom-in;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.news-modal-cover:hover {
+  filter: brightness(0.96);
 }
 
 .news-modal-gallery-title {
@@ -121,6 +127,92 @@
   object-fit: cover;
   border-radius: 8px;
   border: 1px solid #e2e8f0;
+  cursor: zoom-in;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.news-modal-gallery-img:hover {
+  transform: translateY(-2px);
+  border-color: #0f766e;
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.16);
+}
+
+/* --- Modal ขยายดูรูปภาพขนาดใหญ่ (Image Lightbox Modal) --- */
+.news-lightbox-backdrop {
+  z-index: 10050;
+  background-color: rgba(10, 25, 22, 0.72);
+}
+
+.news-lightbox-dialog {
+  max-width: 960px;
+  padding: 20px 24px;
+}
+
+.news-lightbox-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 240px;
+}
+
+.news-lightbox-img {
+  max-width: 100%;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+  display: block;
+}
+
+.news-lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #cce5dd;
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--color-primary);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.news-lightbox-nav:hover {
+  background-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.news-lightbox-prev {
+  left: 14px;
+}
+
+.news-lightbox-next {
+  right: 14px;
+}
+
+.news-lightbox-nav.is-hidden {
+  display: none;
+}
+
+.news-lightbox-counter {
+  font-size: 0.85rem;
+  color: #475569;
+  font-weight: 500;
+  margin-right: auto;
 }
 
 .news-card-image {
